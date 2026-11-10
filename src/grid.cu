@@ -47,15 +47,15 @@ int grid_cuda(double * grid, double * tempGrid) {
     cudaMemcpy(d_tempGrid, tempGrid, size, cudaMemcpyHostToDevice);
 
     dim3 blockSize(THREAD_X, THREAD_Y); // Keep it Square!
-    dim3 numBlocks() // FILL IN CODE
+    dim3 numBlocks((WIDTH + THREAD_X - 1) / THREAD_X, (HEIGHT + THREAD_Y - 1) / THREAD_Y); // Solve for number of blocks by dividing grid dims by thread count
     
     int total_blocks = numBlocks.x * numBlocks.y;
     printf("NumBlocks: %d\n", total_blocks);
     
     // Allocate memory for block-wise maximum differences
-    cudaMalloc(&d_blockMaxDiff, ...
+    cudaMalloc(&d_blockMaxDiff, total_blocks * sizeof(double));
 
-    double * hostBlockMaxDiff = ...
+    double * hostBlockMaxDiff = (double *)malloc(total_blocks * sizeof(double)); // Alloc mem for host block maxDiff
     double hostMaxDiff;
     int iterations = 0;
     do {
@@ -64,11 +64,11 @@ int grid_cuda(double * grid, double * tempGrid) {
         cudaDeviceSynchronize(); // Wait for the kernel to finish
 
         // Copy the block-wise maxDiff values back to the host
-        cudaMemcpy(hostBlockMaxDiff, d_blockMaxDiff, ...
+        cudaMemcpy(hostBlockMaxDiff, d_blockMaxDiff, total_blocks * sizeof(double), cudaMemcpyDeviceToHost);
 
         // Calculate the global maxDiff on the host side
         hostMaxDiff = 0.0;
-        for (int i = 0; i < ...
+        for (int i = 0; i < total_blocks; i++) {
             if (hostBlockMaxDiff[i] > hostMaxDiff) {
                 hostMaxDiff = hostBlockMaxDiff[i];
             }
