@@ -62,12 +62,12 @@ void matmul_cuda(double *A, double *B, double *C, size_t sizeA, size_t sizeB, si
         #elif KERNEL_OPT==NORMAL_GRID
             dim3 dimBlock(THREAD_X, THREAD_Y);
             dim3 dimGrid(N/dimBlock.x, M/dimBlock.y);
-            printf("NumBlocks: %d\n", dimGrid.x * dimGrid.y)
+            printf("NumBlocks: %d\n", dimGrid.x * dimGrid.y);
             matmul_kernel<<<dimGrid, dimBlock>>>(d_A, d_B, d_C);
         #elif KERNEL_OPT==OPTIMIZED
             dim3 dimBlock(THREAD_X, THREAD_Y);
             dim3 dimGrid(N/dimBlock.x, M/dimBlock.y);
-            printf("NumBlocks: %d\n", dimGrid.x * dimGrid.y)
+            printf("NumBlocks: %d\n", dimGrid.x * dimGrid.y);
             matmul_optimized_kernel<<<dimGrid, dimBlock>>>(d_A, d_B, d_C);
         #endif
     #elif KERNEL_OPT==LIB
