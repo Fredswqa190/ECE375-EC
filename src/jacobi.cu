@@ -8,6 +8,8 @@
 #define MAX_ITER 100
 #define EPSILON 1e-10
 
+#define NUM_BLOCKS ((N + THREAD_Y - 1) / THREAD_Y) // Def num blocks so it doesn't have to be typed out every time
+
 #ifndef THREADS // Theads per dimension
     #define THREADS 32 // Max THREAD_X is 32 since we have a maximum of 1024 threads total
 #endif
@@ -27,7 +29,7 @@ void jacobi_cuda(double *a, double *b, double *x) {
     double *norm, *temp_x;
     size_t size = N * N * sizeof(double);
     size_t size_vector = N * sizeof(double);
-    norm = (double *)malloc(...
+    norm = (double *)malloc(NUM_BLOCKS * sizeof(double)); // Alloc mem for norm arr on host
 
     cudaError_t status = cudaMalloc(&d_a, size);
     if (status != cudaSuccess) {
@@ -40,7 +42,7 @@ void jacobi_cuda(double *a, double *b, double *x) {
     cudaMalloc(&d_x, size_vector);
     cudaMalloc(&d_new_x, size_vector);
 
-    cudaMalloc(&d_norm, ...
+    cudaMalloc(&d_norm, NUM_BLOCKS * sizeof(double)); // Alloc size of norm arr on GPU
 
     cudaMemcpy(d_a, a, size, cudaMemcpyHostToDevice);
     cudaMemcpy(d_b, b, size_vector, cudaMemcpyHostToDevice);
@@ -49,15 +51,20 @@ void jacobi_cuda(double *a, double *b, double *x) {
     // DEFINE BLOCK SIZE & SHAPE, AND GRID SIZE
     // FILL IN!
 
+    dim3 dimBlock(THREAD_X, THREAD_Y); // Def block size
+    dim3 dimGrid(NUM_BLOCKS); // Def grid size
+    int numBlocks = NUM_BLOCKS;
+
+
     printf("NumBlocks: %d\n", numBlocks);
 
     for (int iter = 0; iter < MAX_ITER; iter++) {
 
         jacobi_kernel<<<dimGrid, dimBlock>>>(d_a, d_b, d_x, d_new_x, d_norm, N);
 
-        cudaMemcpy(norm, d_norm, ...
+        cudaMemcpy(norm, d_norm, numBlocks * sizeof(double), cudaMemcpyDeviceToHost); // Copy norms back to host
         double sum = 0.0;
-        for (int i = 0; i < norm_len; i++) {
+        for (int i = 0; i < numBlocks; i++) {
             sum += norm[i];
         }
         double margin = sqrt(sum);
