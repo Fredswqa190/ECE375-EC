@@ -2,7 +2,7 @@
 
 Add these to your .bashrc
 
-                module load cudatoolkit/12.3
+                module load cudatoolkit/12.8 intel/2024.2 anaconda3/2025.12
 
 # Run Script
 

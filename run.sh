@@ -6,9 +6,9 @@
 #shownodes -p gpu
 #nvidia-smi
 #snodes, shownodes
-module load cudatoolkit/12.3
-module load intel/2021.1.2
-module load intel-vtune/oneapi
+module load cudatoolkit/12.8
+module load intel/2024.2
+module load anaconda3/2025.12  # python3 with numpy and matplotlib (jacobi.py, plot.py)
 
 sbatch_folder="sbatch"
 out_folder="logs"
@@ -40,6 +40,7 @@ echo "Running $kernel"
 # Check if VTune mode
 if [ ${kernel:0:1} == "v" ]; then
     vtune=1
+    echo "VTune is no longer installed on Adroit; run without the v prefix."; exit 1
     kernel=${kernel:1}
 else
     vtune=0
@@ -84,16 +85,16 @@ if [ $gpu -gt 0 ]; then
         runner="./"
         sufix=""
     else
-        runner="nsys profile -o $out_folder/ns-$binary -f true "
+        runner="/usr/local/bin/nsys profile -o $out_folder/ns-$binary -f true "  # system Nsight; the nsys in cudatoolkit/12.8 is an empty placeholder
         sufix=" -lineinfo"
     fi
     echo "Using GPU"
     vtune=0
-    compile_cmd="nvcc src/$kernel.cu -o bin/$binary -O$compiler_opt -Xcompiler -fopenmp -lm -lcublas -DKERNEL_OPT=$kernel_opt -DTHREADS=$threads $sufix" # -gencode arch=compute_80,code=sm_80
+    compile_cmd="nvcc src/$kernel.cu -o bin/$binary -O$compiler_opt -Xcompiler -fopenmp -lm -lcublas -DKERNEL_OPT=$kernel_opt -DTHREADS=$threads -arch=sm_80 $sufix"
 else
     echo "Using CPU"
     if [ $runner == "./" ]; then
-        compile_cmd="icx src/${kernel}.c -o bin/$binary -lm -fopenmp -march=skylake-avx512 -DTHREADS=$threads -DKERNEL_OPT=$kernel_opt"
+        compile_cmd="icx src/${kernel}.c -o bin/$binary -lm -qopenmp -march=skylake-avx512 -DTHREADS=$threads -DKERNEL_OPT=$kernel_opt"
 
         if [ $vtune -gt 0 ]; then
             compile_cmd="$compile_cmd -g"
@@ -142,7 +143,7 @@ else # SLURM
     echo "#SBATCH --distribution=block:block" >> batch.sh
 
     if [ $gpu -gt 0 ]; then
-        echo "#SBATCH --gres=gpu:1"      >> batch.sh
+        echo "#SBATCH --gres=gpu:nvidia_a100:1" >> batch.sh  # full A100 (108 SMs), not a 3g.20gb MIG slice
         echo "#SBATCH --constraint=a100" >> batch.sh
     else #cpu
         echo "#SBATCH --constraint=skylake" >> batch.sh
@@ -150,9 +151,8 @@ else # SLURM
     fi
 
     if [ $vtune -gt 0 ]; then
-        echo "module load intel/2021.1.2" >> batch.sh
-        echo "module load intel-vtune/oneapi" >> batch.sh
-        echo "module load cudatoolkit/12.3" >> batch.sh
+        echo "module load intel/2024.2" >> batch.sh
+        echo "module load cudatoolkit/12.8" >> batch.sh
         cmd="srun vtune –r $out_folder/vt-$binary –collect memory-access -- ${runner}bin/$binary"
         # -collect hotspots
     else
