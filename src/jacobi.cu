@@ -8,8 +8,6 @@
 #define MAX_ITER 100
 #define EPSILON 1e-10
 
-#define NUM_BLOCKS ((N + THREAD_Y - 1) / THREAD_Y) // Def num blocks so it doesn't have to be typed out every time
-
 #ifndef THREADS // Theads per dimension
     #define THREADS 32 // Max THREAD_X is 32 since we have a maximum of 1024 threads total
 #endif
@@ -17,14 +15,76 @@
 #define THREAD_Y (THREAD_X)
 #define TOTAL_THREADS (THREAD_X * THREAD_Y)
 
+#define NUM_BLOCKS ((N + THREAD_Y - 1) / THREAD_Y) // Def num blocks so it doesn't have to be typed out every time
+
 #include "util.h"
 
 // CUDA kernel for the Jacobi iteration
 __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, double *norm, int n) {
-// FILL IN
+    // Each block processes multiple rows, with blockDim.x threads
+    // computing the dot product for each row
+    int row = blockIdx.x * blockDim.y + threadIdx.y; // Def rows
+    int col = threadIdx.x; // Def cols
+
+    // shared memory for row and convergence norm reductions
+    __shared__ double sdata[TOTAL_THREADS]; 
+    int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID
+
+    // private accumulation of sum helps avoid shared-variable races
+    double sum = 0.0;
+    if (row < n) {
+        // distribute columns across threads to parallelize computation and promote merged global memory acesses
+        for (int j = col; j < n; j += blockDim.x) {
+            // exclude the diagonal element in Jacobi formula
+            if (row != j) {
+                // Add off-diagonal elements if row isn't same as col
+                sum += a[row * n + j] * x[j]; 
+            }
+        }
+    }
+    // store partial sums at unique shared-memory locations
+    sdata[threadID] = sum; // Store thread sum in shared mem
+    __syncthreads(); // Wait for all threads to complete
+    
+    // tree-based reduction of partial sums within each row
+    // synchronization prevents threads from reading incomplete results
+    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) { // Perform reduction in shared memory
+        if (col < stride) {
+            sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
+        }
+        __syncthreads(); // Wait for all threads to complete
+    }
+    double diff = 0.0; // Init diff for curr row
+
+    // Only the first thread of each row updates its solution, preventing multiple threads from writing to the same element
+    if (col == 0 && row < n) { 
+        new_x[row] = (b[row] - sdata[threadID]) / a[row * n + row]; // Compute new value for curr row
+        diff = new_x[row] - x[row]; // Compute diff between new and old values
+        diff = diff * diff; // Square diff for convergence testing
+    }
+    // Wait for all row-sum threads to complete before reusing shared memory
+    __syncthreads(); 
+
+    sdata[threadID] = diff; // Store thread diff 
+    __syncthreads(); // Wait for all threads to complete
+
+    // Perform block-wide reduction in shared memory of squared differences which avoids contention from multiple threads when safely updating the global norm
+    for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
+        if (threadID < stride) {
+            sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
+        }
+        
+        __syncthreads(); 
+    }
+    // Each block writes to a unique norm index, avoiding inter-block races 
+    if (threadID == 0) {
+        int blockIndex = blockIdx.x; // Get index of the curr block
+        norm[blockIndex] = sdata[0]; // Store reduced norm for the curr block in global mem
+    }
 }
 
 void jacobi_cuda(double *a, double *b, double *x) {
+    // Double-buffering separates the previous and updated solutions, preventing the race conditions between reads and writes and makes sure that Jacobi iteration uses only the values from the previous iterations
     double *d_a, *d_b, *d_x, *d_new_x, *d_norm;
     double *norm, *temp_x;
     size_t size = N * N * sizeof(double);
@@ -55,13 +115,12 @@ void jacobi_cuda(double *a, double *b, double *x) {
     dim3 dimGrid(NUM_BLOCKS); // Def grid size
     int numBlocks = NUM_BLOCKS;
 
-
     printf("NumBlocks: %d\n", numBlocks);
 
     for (int iter = 0; iter < MAX_ITER; iter++) {
 
         jacobi_kernel<<<dimGrid, dimBlock>>>(d_a, d_b, d_x, d_new_x, d_norm, N);
-
+        // Now after kernel launch, transfer the block-level partial norms to the CPU for final reduction --> the blocking copy also makes sure the kernel finished
         cudaMemcpy(norm, d_norm, numBlocks * sizeof(double), cudaMemcpyDeviceToHost); // Copy norms back to host
         double sum = 0.0;
         for (int i = 0; i < numBlocks; i++) {
@@ -73,6 +132,7 @@ void jacobi_cuda(double *a, double *b, double *x) {
             break;
         }
 
+        // Now reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop
         temp_x = d_x;
         d_x = d_new_x;
         d_new_x = temp_x;
