@@ -46,7 +46,23 @@ __global__ void matmul_kernel(double *A, double *B, double *C) {
 }
 
 __global__ void matmul_optimized_kernel(double *A, double *B, double *C) {
-// FILL IN CODE
+    __shared__ double As[THREAD_Y][THREAD_X]; // Shared mem for A tile
+    __shared__ double Bs[THREAD_Y][THREAD_X]; // Shared mem for B tile
+    int tx = threadIdx.x; // Thread X idx
+    int ty = threadIdx.y; // Thread Y idx
+    int row = blockIdx.y * THREAD_Y + ty; // Global row index
+    int col = blockIdx.x * THREAD_X + tx; // Global col index
+    double sum = 0.0; // Sum
+    for (int t = 0; t < K; t += THREAD_X) {
+        As[ty][tx] = A[row * K + (t + tx)]; // Load A into shared mem
+        Bs[ty][tx] = B[(t + ty) * N + col]; // Load B into shared mem
+        __syncthreads(); // Wait for all threads to complete 
+        for (int k = 0; k < THREAD_X; k++) {
+            sum += As[ty][k] * Bs[k][tx]; // Compute partial sum using shared mem tiles
+        }
+        __syncthreads(); // Wait for all threads to complete
+    }
+    C[row * N + col] = sum; // Store res in C
 }
 
 void matmul_cuda(double *A, double *B, double *C, size_t sizeA, size_t sizeB, size_t sizeC) {
