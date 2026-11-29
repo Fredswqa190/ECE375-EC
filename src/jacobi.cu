@@ -27,23 +27,49 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     int col = threadIdx.x; // Def cols
 
     // shared memory for row and convergence norm reductions
-    __shared__ double sdata[TOTAL_THREADS]; 
+    //Optimization 5: Remove: __shared__ double sdata[TOTAL_THREADS]; 
+    __shared__ double sdata[THREAD_Y];
+
     int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID
 
     // Optimization 1: identify the warp lanes before divergent computation
     unsigned int mask = __activemask();
 
     // private accumulation of sum helps avoid shared-variable races
-    double sum = 0.0;
+    // Optimization 8: Independent Accumulators to reduce the dependency chains so we can process 4 column positions for each iteration of the loop -- changing how each individual thread accumulates its values, not how the columns are distributed across threads
+    // distribute columns across threads to parallelize computation and promote merged global memory acesses
+    double sum0 = 0.0;
+    double sum1 = 0.0;
+    double sum2 = 0.0;
+    double sum3 = 0.0;
     if (row < n) {
-        // distribute columns across threads to parallelize computation and promote merged global memory acesses
-        for (int j = col; j < n; j += blockDim.x) {
+        int stepSize = blockDim.x;
+        int colPos = col;
+        for (; j+3*step < n;j+=4*stepSize) {
+            int col0 = colPos0;
+            int col1 = colPos0 + stepSize;
+            int col2 = colPos0 + 2*stepSize;
+            int col3 = colPos0 + 3*stepSize;
+
+            if (row != col0) {sum0 += a[row*n + col0] * x[col0];}
+            if (row != col1) {sum1 += a[row*n + col1] * x[col1];}
+            if (row != col2) {sum2 += a[row*n + col2] * x[col2];}
+            if (row != col3) {sum3 += a[row*n + col3] * x[col3];}
+
+            // only for the rest of the columns
+            for (;j<n;j+=stepSize) {
+                if (row != j) {sum0 += a[row*n + colPos] * x[colPos];}
+            }
+        }
+        double totalSum = sum0 + sum1 + sum2 + sum3
+        
+        /*for (int j = col; j < n; j += blockDim.x) {
             // exclude the diagonal element in Jacobi formula
             if (row != j) {
                 // Add off-diagonal elements if row isn't same as col
                 sum += a[row * n + j] * x[j]; 
             }
-        }
+        }*/
     }
     /*
     // store partial sums at unique shared-memory locations
@@ -66,11 +92,15 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
    }
 
     // Only the first thread of each row updates its solution, preventing multiple threads from writing to the same element
-    if (col == 0 && row < n) { 
+    if (col == 0) { 
+        // Optimization 6: Now each row leader writes a unique shared mem address so that write memory races do not occur
+        if (row < n) {
         // Optimization 3: replace 'sdata[threadID]' with 'sum'
         new_x[row] = (b[row] - sum) / a[row * n + row]; // Compute new value for curr row
         diff = new_x[row] - x[row]; // Compute diff between new and old values
         diff = diff * diff; // Square diff for convergence testing
+        }
+        sdata[threadIdx.y] = diff;
     }
     // Wait for all row-sum threads to complete before reusing shared memory
    /*Optimization 4: remove this __syncthreads(); */
@@ -79,13 +109,26 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     __syncthreads(); // Wait for all threads to complete
 
     // Perform block-wide reduction in shared memory of squared differences which avoids contention from multiple threads when safely updating the global norm
-    for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
+    /*for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
         if (threadID < stride) {
             sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
         }
         
         __syncthreads(); 
-    }
+    }*/
+   // Optimization 7: A single warp to reduce all squared differences using shuffle instructions - reduces the compact norm array using one warp subgroup
+   if (threadID < THREAD_Y) {
+        double blockSum = sdata[threadID];
+        unsigned int maskNorm = 0xffffffffu >> (32 - THREAD_Y);
+
+        for (int offset = THREAD_Y / 2;offset > 0; offset >>= 1) {
+            blockSum += __shfl_down_sync(maskNorm, blockSum,THREAD_Y);
+        }
+        if (threadID == 0) {
+            norm[blockID.x] = block_sum;
+        }
+   }
+
     // Each block writes to a unique norm index, avoiding inter-block races 
     if (threadID == 0) {
         int blockIndex = blockIdx.x; // Get index of the curr block
@@ -137,15 +180,18 @@ void jacobi_cuda(double *a, double *b, double *x) {
             sum += norm[i];
         }
         double margin = sqrt(sum);
-        if (margin < EPSILON) {
-            printf("Converged after %d iterations.\n", iter);
-            break;
-        }
-
+        
+        // Optimization 9: Swap before checking convergence so d_x always points to the latest calculated solution
         // Now reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop
         temp_x = d_x;
         d_x = d_new_x;
         d_new_x = temp_x;
+
+        if (margin < EPSILON) {
+            printf("Converged after %d iterations.\n", iter+1);
+            break;
+        }
+
     }
 
     cudaMemcpy(x, d_x, size_vector, cudaMemcpyDeviceToHost);
