@@ -57,9 +57,9 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
             sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
         }
         __syncthreads(); // Wait for all threads to complete
-    }
+    }*/
     double diff = 0.0; // Init diff for curr row
-    */
+    
    // Optimization 2: Reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide barriers
    for (int offset = blockDim.x / 2; offset > 0;offset >>=1) {
     sum += __shfl_down_sync(mask, sum, offset, blockDim.x);
