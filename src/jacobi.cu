@@ -30,6 +30,9 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     __shared__ double sdata[TOTAL_THREADS]; 
     int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID
 
+    // Optimization 1: identify the warp lanes before divergent computation
+    unsigned int mask = __activemask();
+
     // private accumulation of sum helps avoid shared-variable races
     double sum = 0.0;
     if (row < n) {
@@ -42,6 +45,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
             }
         }
     }
+    /*
     // store partial sums at unique shared-memory locations
     sdata[threadID] = sum; // Store thread sum in shared mem
     __syncthreads(); // Wait for all threads to complete
@@ -55,15 +59,21 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         __syncthreads(); // Wait for all threads to complete
     }
     double diff = 0.0; // Init diff for curr row
+    */
+   // Optimization 2: Reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide barriers
+   for (int offset = blockDim.x / 2; offset > 0;offset >>=1) {
+    sum += __shfl_down_sync(mask, sum, offset, blockDim.x);
+   }
 
     // Only the first thread of each row updates its solution, preventing multiple threads from writing to the same element
     if (col == 0 && row < n) { 
-        new_x[row] = (b[row] - sdata[threadID]) / a[row * n + row]; // Compute new value for curr row
+        // Optimization 3: replace 'sdata[threadID]' with 'sum'
+        new_x[row] = (b[row] - sum) / a[row * n + row]; // Compute new value for curr row
         diff = new_x[row] - x[row]; // Compute diff between new and old values
         diff = diff * diff; // Square diff for convergence testing
     }
     // Wait for all row-sum threads to complete before reusing shared memory
-    __syncthreads(); 
+   /*Optimization 4: remove this __syncthreads(); */
 
     sdata[threadID] = diff; // Store thread diff 
     __syncthreads(); // Wait for all threads to complete
