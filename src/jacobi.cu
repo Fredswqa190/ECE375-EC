@@ -26,8 +26,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     int row = blockIdx.x * blockDim.y + threadIdx.y; // Def rows
     int col = threadIdx.x; // Def cols
 
-    // shared memory for row and convergence norm reductions
-    //Optimization 5: Remove: __shared__ double sdata[TOTAL_THREADS]; 
+    //Optimization 5: Allocate one shared mem element for each row instead of for each thread 
     __shared__ double sdata[THREAD_Y];
 
     int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID
@@ -36,8 +35,8 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     unsigned int mask = __activemask();
 
     // private accumulation of sum helps avoid shared-variable races
-    // Optimization 8: Independent Accumulators to reduce the dependency chains so we can process 4 column positions for each iteration of the loop -- changing how each individual thread accumulates its values, not how the columns are distributed across threads
-    // distribute columns across threads to parallelize computation and promote merged global memory acesses
+    // Optimization 8: Independent Accumulators to reduce the dependency chains -- changing how each individual thread accumulates its values, not how the columns are distributed across threads
+    
     double sum0 = 0.0;
     double sum1 = 0.0;
     double sum2 = 0.0;
@@ -45,12 +44,14 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     if (row < n) {
         int stepSize = blockDim.x;
         int colPos = col;
+        // distribute columns across threads to parallelize computation and promote merged global memory acesses; process 4 column positions for each iteration of the loop
         for (; colPos+3*stepSize < n;colPos+=4*stepSize) {
             int col0 = colPos;
             int col1 = colPos + stepSize;
             int col2 = colPos + 2*stepSize;
             int col3 = colPos + 3*stepSize;
 
+            // diagonal elements are not in the dot product
             if (row != col0) {sum0 += a[row*n + col0] * x[col0];}
             if (row != col1) {sum1 += a[row*n + col1] * x[col1];}
             if (row != col2) {sum2 += a[row*n + col2] * x[col2];}
@@ -63,30 +64,9 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         }
     }
     double sum = (sum0 + sum1) + (sum2 + sum3);
-        
-        /*for (int j = col; j < n; j += blockDim.x) {
-            // exclude the diagonal element in Jacobi formula
-            if (row != j) {
-                // Add off-diagonal elements if row isn't same as col
-                sum += a[row * n + j] * x[j]; 
-            }
-        }*/
-    /*
-    // store partial sums at unique shared-memory locations
-    sdata[threadID] = sum; // Store thread sum in shared mem
-    __syncthreads(); // Wait for all threads to complete
-    
-    // tree-based reduction of partial sums within each row
-    // synchronization prevents threads from reading incomplete results
-    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) { // Perform reduction in shared memory
-        if (col < stride) {
-            sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
-        }
-        __syncthreads(); // Wait for all threads to complete
-    }*/
     double diff = 0.0; // Init diff for curr row
     
-   // Optimization 2: Reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide barriers
+   // Optimization 2: Reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide synchronization
    for (int offset = blockDim.x / 2; offset > 0;offset >>=1) {
     sum += __shfl_down_sync(mask, sum, offset, blockDim.x);
    }
@@ -105,18 +85,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     // Wait for all row-sum threads to complete before reusing shared memory
     __syncthreads();
 
-    //sdata[threadID] = diff; // Store thread diff 
-    //__syncthreads(); // Wait for all threads to complete
-
-    // Perform block-wide reduction in shared memory of squared differences which avoids contention from multiple threads when safely updating the global norm
-    /*for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
-        if (threadID < stride) {
-            sdata[threadID] += sdata[threadID + stride]; // Add values from other threads
-        }
-        
-        __syncthreads(); 
-    }*/
-   // Optimization 7: A single warp to reduce all squared differences using shuffle instructions - reduces the compact norm array using one warp subgroup
+   // Optimization 7:Perform a warp-level reduction of the squared differences stored in shared memory; only 1 thread/block updates the global norm, which prevents write contention.
    if (threadID < THREAD_Y) {
         double blockSum = sdata[threadID];
         unsigned int maskNorm = 0xffffffffu >> (32 - THREAD_Y);
@@ -124,16 +93,11 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         for (int offset = THREAD_Y / 2;offset > 0; offset >>= 1) {
             blockSum += __shfl_down_sync(maskNorm, blockSum,offset,THREAD_Y);
         }
+        // Each block writes to a unique norm index, avoiding inter-block races 
         if (threadID == 0) {
             norm[blockIdx.x] = blockSum;
         }
    }
-   /*
-    // Each block writes to a unique norm index, avoiding inter-block races 
-    if (threadID == 0) {
-        int blockIndex = blockIdx.x; // Get index of the curr block
-        norm[blockIndex] = sdata[0]; // Store reduced norm for the curr block in global mem
-    }*/
 }
 
 void jacobi_cuda(double *a, double *b, double *x) {
@@ -182,7 +146,7 @@ void jacobi_cuda(double *a, double *b, double *x) {
         double margin = sqrt(sum);
         
         // Optimization 9: Swap before checking convergence so d_x always points to the latest calculated solution
-        // Now reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop
+        // Also reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop, thus avoiding unecessary memory copies.
         temp_x = d_x;
         d_x = d_new_x;
         d_new_x = temp_x;
