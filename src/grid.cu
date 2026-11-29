@@ -22,7 +22,39 @@ __device__ double calc_new_value(double current, double north, double south, dou
 }
 
 __global__ void updateGridKernel(double *grid, double *tempGrid, int width, int height, double *blockMaxDiff) {
-// FILL IN CODE
+    int row = blockIdx.y * blockDim.y + threadIdx.y; // Def rows
+    int col = blockIdx.x * blockDim.x + threadIdx.x; // Def cols
+    double maxDiff = 0.0; // maxDiff tracker
+    // Check out of bounds
+    if (row > 0 && row < height-1 && col > 0 && col < width-1) {
+        double current = grid[row * width + col]; // Find current val
+        double north = grid[(row-1) * width + col]; // Find upper neighbor
+        double south = grid[(row+1) * width + col]; // Find lower neighbor
+        double east = grid[row * width + col+1]; // Find right neighbor
+        double west = grid[row * width + col-1]; // Find left neighbor
+        double newValue = calc_new_value(current, north, south, east, west); // Compute new val
+        tempGrid[row * width + col] = newValue; // Store new val in temp
+        maxDiff = fmax(maxDiff, fabs(newValue - current)); // Update maxDiff
+    }
+    __shared__ double sdata[TOTAL_THREADS]; // Shared mem for block wise reduction
+    int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID in block
+    sdata[threadID] = maxDiff; // Store thread's maxDiff in shared mem
+    __syncthreads(); // Wait for all threads to write to shared mem
+
+    // Block-wise reduction to find maxDiff
+    for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
+        if (threadID < stride) {
+            sdata[threadID] = fmax(sdata[threadID], sdata[threadID + stride]); // Update maxDiff in shared mem
+        }
+        __syncthreads(); // Wait for all threads to complete reduction
+    }
+
+    // Write the block-wise maxDiff to the global memory
+    if (threadID == 0) {
+        int blockIndex = blockIdx.y * gridDim.x + blockIdx.x; // Compute idx of curr block
+        blockMaxDiff[blockIndex] = sdata[0]; // Store maxDiff in global mem
+    }
+
 }
 
 void init_grid(double * grid, double * tempGrid) {
