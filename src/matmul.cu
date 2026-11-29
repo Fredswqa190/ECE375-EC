@@ -32,7 +32,17 @@
 
 // CUDA kernel for matrix multiplication
 __global__ void matmul_kernel(double *A, double *B, double *C) {
-// FILL IN CODE
+    int row = blockIdx.y * blockDim.y + threadIdx.y; // Def rows
+    int col = blockIdx.x * blockDim.x + threadIdx.x; // Def cols
+    // Check out of bounds
+    if (row < M && col < N) {
+        double sum = 0.0; // Sum
+        // Iter over k for dot prod
+        for (int k = 0; k < K; k++) {
+            sum += A[row * K + k] * B[k * N + col]; // Add sum
+        }
+        C[row * N + col] = sum; // Store res in C
+    }
 }
 
 __global__ void matmul_optimized_kernel(double *A, double *B, double *C) {
