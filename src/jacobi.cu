@@ -45,23 +45,24 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     if (row < n) {
         int stepSize = blockDim.x;
         int colPos = col;
-        for (; j+3*step < n;j+=4*stepSize) {
-            int col0 = colPos0;
-            int col1 = colPos0 + stepSize;
-            int col2 = colPos0 + 2*stepSize;
-            int col3 = colPos0 + 3*stepSize;
+        for (; colPos+3*stepSize < n;colPos+=4*stepSize) {
+            int col0 = colPos;
+            int col1 = colPos + stepSize;
+            int col2 = colPos + 2*stepSize;
+            int col3 = colPos + 3*stepSize;
 
             if (row != col0) {sum0 += a[row*n + col0] * x[col0];}
             if (row != col1) {sum1 += a[row*n + col1] * x[col1];}
             if (row != col2) {sum2 += a[row*n + col2] * x[col2];}
             if (row != col3) {sum3 += a[row*n + col3] * x[col3];}
-
-            // only for the rest of the columns
-            for (;j<n;j+=stepSize) {
-                if (row != j) {sum0 += a[row*n + colPos] * x[colPos];}
-            }
         }
-        double totalSum = sum0 + sum1 + sum2 + sum3
+
+        // only for the rest of the columns
+        for (;colPos < n;colPos += stepSize) {
+                if (row != colPos) {sum0 += a[row*n + colPos] * x[colPos];}
+        }
+    }
+    double sum = (sum0 + sum1) + (sum2 + sum3);
         
         /*for (int j = col; j < n; j += blockDim.x) {
             // exclude the diagonal element in Jacobi formula
@@ -70,7 +71,6 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
                 sum += a[row * n + j] * x[j]; 
             }
         }*/
-    }
     /*
     // store partial sums at unique shared-memory locations
     sdata[threadID] = sum; // Store thread sum in shared mem
@@ -103,10 +103,10 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         sdata[threadIdx.y] = diff;
     }
     // Wait for all row-sum threads to complete before reusing shared memory
-   /*Optimization 4: remove this __syncthreads(); */
+    __syncthreads();
 
-    sdata[threadID] = diff; // Store thread diff 
-    __syncthreads(); // Wait for all threads to complete
+    //sdata[threadID] = diff; // Store thread diff 
+    //__syncthreads(); // Wait for all threads to complete
 
     // Perform block-wide reduction in shared memory of squared differences which avoids contention from multiple threads when safely updating the global norm
     /*for (int stride = blockDim.x * blockDim.y / 2; stride > 0; stride >>= 1) {
@@ -122,18 +122,18 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         unsigned int maskNorm = 0xffffffffu >> (32 - THREAD_Y);
 
         for (int offset = THREAD_Y / 2;offset > 0; offset >>= 1) {
-            blockSum += __shfl_down_sync(maskNorm, blockSum,THREAD_Y);
+            blockSum += __shfl_down_sync(maskNorm, blockSum,offset,THREAD_Y);
         }
         if (threadID == 0) {
-            norm[blockID.x] = block_sum;
+            norm[blockIdx.x] = blockSum;
         }
    }
-
+   /*
     // Each block writes to a unique norm index, avoiding inter-block races 
     if (threadID == 0) {
         int blockIndex = blockIdx.x; // Get index of the curr block
         norm[blockIndex] = sdata[0]; // Store reduced norm for the curr block in global mem
-    }
+    }*/
 }
 
 void jacobi_cuda(double *a, double *b, double *x) {
