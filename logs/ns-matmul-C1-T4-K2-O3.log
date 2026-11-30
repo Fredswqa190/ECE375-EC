@@ -1,0 +1,8 @@
+NumBlocks: 65536
+Time: 0.948041
+PASSED
+Collecting data...
+Generating '/tmp/nsys-fh4713/nsys-report-f48d.qdstrm'
+[1/1] [0%                          ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [0%                          ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [===23%                      ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [=========46%                ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [==========47%               ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [=================73%        ] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [========================100%] ns-matmul-C1-T4-K2-O3.nsys-rep[1/1] [========================100%] ns-matmul-C1-T4-K2-O3.nsys-rep
+Generated:
+	/home/fh4713/ECE375-EC/logs/ns-matmul-C1-T4-K2-O3.nsys-rep
