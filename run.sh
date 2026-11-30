@@ -78,6 +78,11 @@ fi
 run_location=0 # 0:SLURM; 2: debug locally
 
 binary="$kernel-C$cores-T$threads-K$kernel_opt-O$compiler_opt"
+log_name=$binary
+if [ "${gpudebug:-0}" == "1" ]; then
+    log_name="ns-$binary"
+fi
+slurm_time=${SLURM_TIME:-00:09:00}
 
 if [ $gpu -gt 0 ]; then
     # Nvidia Nsight System Debugging. # If $2 is 1 then debug, if $2 not set or 0 then no debug
@@ -116,7 +121,7 @@ fi
 echo $compile_cmd;
 $compile_cmd
 
-out_file="$out_folder/$binary.log"
+out_file="$out_folder/$log_name.log"
 
 # run_location = [ 2:wait; 1:background; 0:SLURM]
 if [ $run_location -gt 2 ]; then
@@ -134,7 +139,7 @@ else # SLURM
     echo "#!/bin/bash"                       > batch.sh
     echo "#SBATCH --nodes=1"                >> batch.sh
     echo "#SBATCH --ntasks=1"               >> batch.sh          # total number of tasks across all nodes
-    echo "#SBATCH --time=00:09:00"          >> batch.sh
+    echo "#SBATCH --time=$slurm_time"       >> batch.sh
     #echo "#SBATCH --time=00:00:30"          >> batch.sh
     echo "#SBATCH --output=$sbatch_folder/$slurm_file" >> batch.sh
     echo "#SBATCH --mem-per-cpu=16G" >> batch.sh
