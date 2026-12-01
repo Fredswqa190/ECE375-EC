@@ -21,21 +21,20 @@
 
 // CUDA kernel for the Jacobi iteration
 __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, double *norm, int n) {
-    // Each block processes multiple rows, with blockDim.x threads
-    // computing the dot product for each row
+    // Q1(A): Each block processes multiple rows, with blockDim.x threads. Here, we are computing the dot product for each row, allowing us to parallelize the calculation both within a row and across multiple rows.
     int row = blockIdx.x * blockDim.y + threadIdx.y; // Def rows
     int col = threadIdx.x; // Def cols
 
-    //Optimization 5: Allocate one shared mem element for each row instead of for each thread 
+    // Q1(a) Optimization 5: Allocate one shared mem element for each row instead of for each thread in order to reduce the shared memory usage.
     __shared__ double sdata[THREAD_Y];
 
     int threadID = threadIdx.y * blockDim.x + threadIdx.x; // Calc thread ID
 
-    // Optimization 1: identify the warp lanes before divergent computation
+    // Q1(B): Optimization 1: identify the warp lanes before divergent computation in order to use them in the warp-level reduction.
     unsigned int mask = __activemask();
 
-    // private accumulation of sum helps avoid shared-variable races
-    // Optimization 8: Independent Accumulators to reduce the dependency chains -- changing how each individual thread accumulates its values, not how the columns are distributed across threads
+    // Q1(B): Here, the private accumulation of the sum helps avoid shared variable races.
+    // Q1(A): Optimization 8: We use independent accumulators to reduce the dependency chains and increase instruction-level parallelism. This changes how each individual thread accumulates its values, not how the columns are distributed across threads.
     
     double sum0 = 0.0;
     double sum1 = 0.0;
@@ -44,7 +43,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     if (row < n) {
         int stepSize = blockDim.x;
         int colPos = col;
-        // distribute columns across threads to parallelize computation and promote merged global memory acesses; process 4 column positions for each iteration of the loop
+        // Q1(A): We distribute columns across threads to parallelize computation and allow merged global memory acesses. Here, we process 4 column positions for each iteration of the loop.
         for (; colPos+3*stepSize < n;colPos+=4*stepSize) {
             int col0 = colPos;
             int col1 = colPos + stepSize;
@@ -66,26 +65,26 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
     double sum = (sum0 + sum1) + (sum2 + sum3);
     double diff = 0.0; // Init diff for curr row
     
-   // Optimization 2: Reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide synchronization
+   // Q1(A): Optimization 2: Here, we reduce the partial row sums via warp-level register exchanges, removing the shared-memory accesses and block-wide synchronization that is needed for the row reduction.
    for (int offset = blockDim.x / 2; offset > 0;offset >>=1) {
     sum += __shfl_down_sync(mask, sum, offset, blockDim.x);
    }
 
-    // Only the first thread of each row updates its solution, preventing multiple threads from writing to the same element
+    // Q1(B): Only the first thread of each row updates its solution, preventing multiple threads from writing to the same element, thus avoiding data races.
     if (col == 0) { 
-        // Optimization 6: Now each row leader writes a unique shared mem address so that write memory races do not occur
+        // Q1(B): Optimization 6: Now each row leader writes a unique shared memory address so that write-write memory races do not occur.
         if (row < n) {
-        // Optimization 3: replace 'sdata[threadID]' with 'sum'
         new_x[row] = (b[row] - sum) / a[row * n + row]; // Compute new value for curr row
         diff = new_x[row] - x[row]; // Compute diff between new and old values
         diff = diff * diff; // Square diff for convergence testing
         }
         sdata[threadIdx.y] = diff;
     }
-    // Wait for all row-sum threads to complete before reusing shared memory
+    // Q1(B): Wait for all row leaders to actually write their respective squared differences to the shared memory before starting the block-level norm reduction.
     __syncthreads();
 
-   // Optimization 7:Perform a warp-level reduction of the squared differences stored in shared memory; only 1 thread/block updates the global norm, which prevents write contention.
+   // Q1(A): Optimization 7:Perform a warp-level reduction of the squared differences stored in shared memory in order to reduce the number of shared memory accesses. 
+   // Q1(B): Only 1 thread/block updates the global norm, which prevents write contention from multiple threads.
    if (threadID < THREAD_Y) {
         double blockSum = sdata[threadID];
         unsigned int maskNorm = 0xffffffffu >> (32 - THREAD_Y);
@@ -93,7 +92,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
         for (int offset = THREAD_Y / 2;offset > 0; offset >>= 1) {
             blockSum += __shfl_down_sync(maskNorm, blockSum,offset,THREAD_Y);
         }
-        // Each block writes to a unique norm index, avoiding inter-block races 
+        // Q1(B): Each block writes to a unique norm index, avoiding inter-block races without needing any sychronization operations. 
         if (threadID == 0) {
             norm[blockIdx.x] = blockSum;
         }
@@ -101,7 +100,7 @@ __global__ void jacobi_kernel(double *a, double *b, double *x, double *new_x, do
 }
 
 void jacobi_cuda(double *a, double *b, double *x) {
-    // Double-buffering separates the previous and updated solutions, preventing the race conditions between reads and writes and makes sure that Jacobi iteration uses only the values from the previous iterations
+    // Q1(B): Double-buffering separates the previous and updated solutions, preventing the race conditions between reads and writes and makes sure that Jacobi iteration uses only the values from the previous iteration.
     double *d_a, *d_b, *d_x, *d_new_x, *d_norm;
     double *norm, *temp_x;
     size_t size = N * N * sizeof(double);
@@ -125,9 +124,7 @@ void jacobi_cuda(double *a, double *b, double *x) {
     cudaMemcpy(d_b, b, size_vector, cudaMemcpyHostToDevice);
     cudaMemcpy(d_x, x, size_vector, cudaMemcpyHostToDevice);
 
-    // DEFINE BLOCK SIZE & SHAPE, AND GRID SIZE
-    // FILL IN!
-
+    // Q1(A): Here, we use square thread blocks so that many threads can work together on each row while many rows are processed in parallel. The grid size is determined by the number of rows that each block handles.
     dim3 dimBlock(THREAD_X, THREAD_Y); // Def block size
     dim3 dimGrid(NUM_BLOCKS); // Def grid size
     int numBlocks = NUM_BLOCKS;
@@ -146,7 +143,9 @@ void jacobi_cuda(double *a, double *b, double *x) {
         double margin = sqrt(sum);
         
         // Optimization 9: Swap before checking convergence so d_x always points to the latest calculated solution
-        // Also reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop, thus avoiding unecessary memory copies.
+
+        // Q1(A): Also reuse same memory by swapping pointers instead of copying data and use the new result as the input for the next loop, thus avoiding unecessary memory copies.
+        // Q1(B): Swap only after the current iteration has completely finished so that the next instruction reads the complete updated solution.
         temp_x = d_x;
         d_x = d_new_x;
         d_new_x = temp_x;
