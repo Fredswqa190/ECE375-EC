@@ -1,0 +1,9 @@
+NumBlocks: 97969
+Time: 0.513454
+Convergence achieved after 753 iterations.
+PASSED
+Collecting data...
+Generating '/tmp/nsys-nl5654/nsys-report-4113.qdstrm'
+[1/1] [0%                          ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [0%                          ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [11%                         ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [===22%                      ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [===23%                      ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [==============61%           ] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [========================100%] ns-grid-C1-T8-K2-O3.nsys-rep[1/1] [========================100%] ns-grid-C1-T8-K2-O3.nsys-rep
+Generated:
+	/home/nl5654/ECE375-EC/logs/ns-grid-C1-T8-K2-O3.nsys-rep

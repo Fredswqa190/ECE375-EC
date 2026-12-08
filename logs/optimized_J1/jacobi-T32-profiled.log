@@ -1,0 +1,9 @@
+NumBlocks: 1250
+Converged after 3 iterations.
+Time: 1.350337
+PASSED
+Collecting data...
+Generating '/tmp/nsys-nl5654/nsys-report-42bb.qdstrm'
+[1/1] [0%                          ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [0%                          ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [=====29%                    ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [=============58%            ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [=============59%            ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [=============60%            ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [==============61%           ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [==============62%           ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [==============63%           ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [===================81%      ] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [========================100%] ns-jacobi-C1-T32-K0-O3.nsys-rep[1/1] [========================100%] ns-jacobi-C1-T32-K0-O3.nsys-rep
+Generated:
+	/home/nl5654/ECE375-EC/logs/ns-jacobi-C1-T32-K0-O3.nsys-rep

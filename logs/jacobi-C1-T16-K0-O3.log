@@ -1,0 +1,9 @@
+NumBlocks: 2500
+Converged after 4 iterations.
+Time: 1.743654
+PASSED
+Collecting data...
+Generating '/tmp/nsys-nl5654/nsys-report-079b.qdstrm'
+[1/1] [0%                          ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [0%                          ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [====27%                     ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [============54%             ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [============55%             ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [============56%             ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [============57%             ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [=============58%            ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [=============59%            ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [=============60%            ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [==============61%           ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [==============62%           ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [==============63%           ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [==============64%           ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [===================82%      ] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [========================100%] ns-jacobi-C1-T16-K0-O3.nsys-rep[1/1] [========================100%] ns-jacobi-C1-T16-K0-O3.nsys-rep
+Generated:
+	/home/nl5654/ECE375-EC/logs/ns-jacobi-C1-T16-K0-O3.nsys-rep
