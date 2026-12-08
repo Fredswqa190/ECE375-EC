@@ -1,0 +1,4 @@
+NumBlocks: 6667
+Converged after 4 iterations.
+Time: 1.375767
+FAILED x[0] = -0.000017, golden[0] = -0.000025
