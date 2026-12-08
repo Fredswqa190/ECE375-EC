@@ -1,0 +1,115 @@
+Generating SQLite file logs/optimized_J1/jacobi-T32-nsight.sqlite from logs/optimized_J1/jacobi-T32-nsight.nsys-rep
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/nvtx_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain NV Tools Extension (NVTX) data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/osrt_sum.py]... 
+
+ ** OS Runtime Summary (osrt_sum):
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)    Max (ns)    StdDev (ns)            Name         
+ --------  ---------------  ---------  ------------  ------------  ----------  -----------  ------------  ----------------------
+     96.2    3,465,624,702        141  24,578,898.6  10,054,471.0       1,973  100,507,757  33,358,441.5  poll                  
+      3.4      121,462,797        558     217,675.3       9,975.5       1,044   20,878,035   1,084,127.8  ioctl                 
+      0.3       10,200,049          1  10,200,049.0  10,200,049.0  10,200,049   10,200,049           0.0  pthread_cond_broadcast
+      0.0        1,415,677         11     128,697.9      10,195.0       5,356      592,592     216,838.2  write                 
+      0.0        1,007,370         29      34,736.9       4,012.0       2,278      687,864     126,454.5  mmap64                
+      0.0          319,083          3     106,361.0      88,788.0      88,088      142,207      31,045.5  pthread_create        
+      0.0          216,370         47       4,603.6       1,919.0       1,005       82,039      11,946.7  fopen                 
+      0.0          145,879         34       4,290.6       3,556.0       1,187       13,391       2,783.0  fclose                
+      0.0          136,920          1     136,920.0     136,920.0     136,920      136,920           0.0  fflush                
+      0.0          125,236         49       2,555.8       1,721.0       1,015        6,984       1,600.1  open64                
+      0.0          113,287          5      22,657.4      20,201.0      19,283       31,545       5,159.2  fgets                 
+      0.0           98,298         11       8,936.2       4,915.0       1,575       40,398      10,924.2  mmap                  
+      0.0           53,556          1      53,556.0      53,556.0      53,556       53,556           0.0  pthread_cond_wait     
+      0.0           43,075          1      43,075.0      43,075.0      43,075       43,075           0.0  sem_timedwait         
+      0.0           27,246          2      13,623.0      13,623.0       4,452       22,794      12,969.8  fread                 
+      0.0           18,184          6       3,030.7       3,695.0       1,063        4,286       1,451.0  open                  
+      0.0           15,666          4       3,916.5       3,881.0       2,006        5,898       2,019.6  pipe2                 
+      0.0           14,914          3       4,971.3       5,646.0       3,273        5,995       1,481.1  munmap                
+      0.0           14,769          6       2,461.5       1,889.0       1,186        5,928       1,781.9  close                 
+      0.0           11,340          2       5,670.0       5,670.0       3,100        8,240       3,634.5  socket                
+      0.0            9,239          1       9,239.0       9,239.0       9,239        9,239           0.0  connect               
+      0.0            4,627          3       1,542.3       1,753.0       1,004        1,870         469.9  read                  
+      0.0            2,543          2       1,271.5       1,271.5       1,049        1,494         314.7  fwrite                
+      0.0            1,854          1       1,854.0       1,854.0       1,854        1,854           0.0  bind                  
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/cuda_api_sum.py]... 
+
+ ** CUDA API Summary (cuda_api_sum):
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)    Min (ns)    Max (ns)      StdDev (ns)            Name         
+ --------  ---------------  ---------  -------------  -----------  --------  -------------  -------------  ----------------------
+     88.7    1,125,734,358          8  140,716,794.8  7,811,348.0    67,934  1,094,100,544  385,244,033.1  cudaMemcpy            
+     10.9      138,049,986          5   27,609,997.2      3,346.0     1,338    137,979,999   61,698,712.5  cudaMalloc            
+      0.4        4,629,387          5      925,877.4      4,471.0     1,268      4,545,662    2,023,761.0  cudaFree              
+      0.0          324,470          4       81,117.5      4,447.5     2,963        312,612      154,331.6  cudaLaunchKernel      
+      0.0            3,273          1        3,273.0      3,273.0     3,273          3,273            0.0  cuModuleGetLoadingMode
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances   Avg (ns)     Med (ns)    Min (ns)   Max (ns)   StdDev (ns)                                  Name                                
+ --------  ---------------  ---------  -----------  -----------  ---------  ---------  -----------  --------------------------------------------------------------------
+    100.0       31,210,013          4  7,802,503.3  7,803,231.0  7,791,632  7,811,919      8,675.7  jacobi_kernel(double *, double *, double *, double *, double *, int)
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/cuda_gpu_mem_time_sum.py]... 
+
+ ** CUDA GPU MemOps Summary (by Time) (cuda_gpu_mem_time_sum):
+
+ Time (%)  Total Time (ns)  Count    Avg (ns)     Med (ns)  Min (ns)    Max (ns)      StdDev (ns)            Operation          
+ --------  ---------------  -----  -------------  --------  --------  -------------  -------------  ----------------------------
+    100.0    1,093,806,490      3  364,602,163.3  14,848.0    14,688  1,093,776,954  631,483,892.5  [CUDA memcpy Host-to-Device]
+      0.0           25,344      5        5,068.8   2,368.0     2,016         14,912        5,557.2  [CUDA memcpy Device-to-Host]
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/cuda_gpu_mem_size_sum.py]... 
+
+ ** CUDA GPU MemOps Summary (by Size) (cuda_gpu_mem_size_sum):
+
+ Total (MB)  Count  Avg (MB)   Med (MB)  Min (MB)   Max (MB)   StdDev (MB)           Operation          
+ ----------  -----  ---------  --------  --------  ----------  -----------  ----------------------------
+ 12,800.640      3  4,266.880     0.320     0.320  12,800.000    7,389.899  [CUDA memcpy Host-to-Device]
+      0.360      5      0.072     0.010     0.010       0.320        0.139  [CUDA memcpy Device-to-Host]
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/openmp_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain OpenMP event data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/opengl_khr_range_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain KHR Extension (KHR_DEBUG) data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/opengl_khr_gpu_range_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain GPU KHR Extension (KHR_DEBUG) data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/vulkan_marker_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain Vulkan Debug Extension (Vulkan Debug Util) data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/vulkan_gpu_marker_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain GPU Vulkan Debug Extension (GPU Vulkan Debug markers) data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/dx11_pix_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain DX11 CPU debug markers.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/dx12_gpu_marker_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain DX12 GPU debug markers.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/dx12_pix_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain DX12 CPU debug markers.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/wddm_queue_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain WDDM context data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/um_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain CUDA Unified Memory CPU page faults data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/um_total_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain CUDA Unified Memory CPU page faults data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/um_cpu_page_faults_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain CUDA Unified Memory CPU page faults data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/openacc_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain OpenACC event data.
+
+Processing [logs/optimized_J1/jacobi-T32-nsight.sqlite] with [/opt/nvidia/nsight-systems/2026.2.1/host-linux-x64/reports/syscall_sum.py]... 
+SKIPPED: logs/optimized_J1/jacobi-T32-nsight.sqlite does not contain syscall data.
+

@@ -1,0 +1,70 @@
+Tue Dec  8 17:34:36 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.57.04              KMD Version: 610.57.04     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:61:00.0 Off |                    0 |
+| N/A   37C    P0             53W /  300W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+406689304f993ce35a7fafdc4122cf9c6acb2dee
+Running grid_swap, repetition 1
+Time: 0.290549
+Convergence achieved after 753 iterations.
+PASSED
+Running grid_copy, repetition 1
+Time: 0.334842
+Convergence achieved after 753 iterations.
+PASSED
+Running jacobi_swap, repetition 1
+Converged after 4 iterations.
+Time: 1.297744
+PASSED
+Running jacobi_copy, repetition 1
+Converged after 4 iterations.
+Time: 1.317852
+PASSED
+Running grid_swap, repetition 2
+Time: 0.293820
+Convergence achieved after 753 iterations.
+PASSED
+Running grid_copy, repetition 2
+Time: 0.333998
+Convergence achieved after 753 iterations.
+PASSED
+Running jacobi_swap, repetition 2
+Converged after 4 iterations.
+Time: 1.307862
+PASSED
+Running jacobi_copy, repetition 2
+Converged after 4 iterations.
+Time: 1.317385
+PASSED
+Running grid_swap, repetition 3
+Time: 0.315333
+Convergence achieved after 753 iterations.
+PASSED
+Running grid_copy, repetition 3
+Time: 0.331133
+Convergence achieved after 753 iterations.
+PASSED
+Running jacobi_swap, repetition 3
+Converged after 4 iterations.
+Time: 1.296743
+PASSED
+Running jacobi_copy, repetition 3
+Converged after 4 iterations.
+Time: 1.317185
+PASSED
+All Q6 experiments completed.
